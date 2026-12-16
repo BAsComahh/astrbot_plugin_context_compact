@@ -3,7 +3,7 @@ display_name: 手动压缩上下文
 short_desc: 写给 Token 困难户，/compact 5 留住最近五轮
 desc: 想压缩上下文却找不到入口？聊得正欢，摘要却像工作周报？用 /compact 5 留下最近五轮，聊天记住梗，工作留进度。支持先预览，也能只清理工具结果和思考，不调用模型。
 author: BAsComahh
-version: "1.0.0"
+version: "1.0.1"
 repo: https://github.com/BAsComahh/astrbot_plugin_context_compact
 category: ai_context
 tags: [上下文, 手动压缩, Token, 摘要, 工具清理]

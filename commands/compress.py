@@ -5,8 +5,8 @@ import json
 import re
 from dataclasses import dataclass
 
+from astrbot.api import logger
 from astrbot.api.event import MessageEventResult
-from astrbot.core import logger
 from astrbot.core.agent.context.compressor import LLMSummaryCompressor
 from astrbot.core.agent.context.round_utils import split_into_rounds
 from astrbot.core.agent.context.token_counter import EstimateTokenCounter
@@ -345,17 +345,14 @@ class CompressCommands:
                 revision = conv.revision
                 if revision is None:
                     raise ConversationConflictError(CHANGED)
-                await manager.db.conversation_store.append(
-                    cid,
-                    [
-                        {
-                            "type": "conversation.updated",
-                            "payload": {"changes": {}, "token_usage": after},
-                        }
-                    ],
-                    history=new,
-                    expected_head=revision.head_seq,
-                    expected_leaf=revision.leaf_event_id,
-                    reason="compaction",
-                    origin="plugin",
+                # 由会话管理器核验所有者及历史版本。暂存时标记为压缩，便于 /ctx
+                # 识别。save_history 将暂存的历史和 token 统计一起提交并再校验版本。
+                writer = await manager.create_event_writer(
+                    conversation_id=cid,
+                    unified_msg_origin=umo,
+                    expected_revision=revision,
                 )
+                if writer.head_seq != revision.head_seq:
+                    raise ConversationConflictError(CHANGED)
+                writer.stage_history(new, reason="compaction", origin="plugin")
+                await writer.save_history(new, token_usage=after, origin="plugin")
